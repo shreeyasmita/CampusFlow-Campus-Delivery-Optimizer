@@ -153,3 +153,12 @@ Roll Number: 202457092
 
 NIST University
 
+
+## Surge static demo
+
+The static demonstration is deployed at https://campusflow-campus-delivery-demo.surge.sh.
+It mirrors the dashboard, order management, route optimization, analytics, settings,
+and CSV exports. Since Surge serves static files, changes to orders and vehicle
+settings are saved only in the current browser and are not shared with other visitors.
+Use `streamlit run app.py` for the full Python application with its original behavior.
+

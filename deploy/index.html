@@ -6,7 +6,7 @@
   <title>CampusFlow - Campus Delivery Optimizer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=display" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     :root { --bg:#101214; --panel:#191c20; --panel2:#202429; --line:#30363d; --text:#f3f4f6; --muted:#9ca3af; --orange:#ff922e; --green:#29c779; --red:#ff6262; }
@@ -33,6 +33,16 @@
     .page { display:none; } .page.active { display:block; }
     .search { width:100%; margin-bottom:12px; padding:10px 12px; border:1px solid #3a424a; border-radius:8px; background:#22272c; color:#fff; }
     .notice { color:#aeb5bc; background:#202429; border:1px solid #30363d; border-radius:10px; padding:12px; font-size:13px; }
+    .controls { margin:28px 0; padding:16px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+    .controls label,.field label { display:block; margin:12px 0 6px; color:#d5d9de; font-size:12px; font-weight:600; }
+    input,select { accent-color:var(--orange); }
+    input[type="number"], select { width:100%; padding:10px; border:1px solid #3a424a; border-radius:8px; background:#22272c; color:#f3f4f6; }
+    input[type="range"] { width:100%; }
+    .button { display:inline-block; padding:10px 14px; border:0; border-radius:8px; background:var(--orange); color:#17191c; cursor:pointer; font-weight:800; }
+    .button.secondary { background:#30363d; color:#f3f4f6; }
+    .form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .muted { color:var(--muted); font-size:12px; }
     @media (max-width:900px) { .shell{grid-template-columns:1fr} aside{position:relative;height:auto} nav{display:flex;overflow:auto} nav button{white-space:nowrap;width:auto} main{padding:20px} .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr} }
   </style>
 </head>
@@ -46,7 +56,16 @@
         <button data-page="orders">Order Management</button>
         <button data-page="routes">Route Optimization</button>
         <button data-page="analytics">Analytics</button>
+        <button data-page="settings">Settings</button>
       </nav>
+      <div class="controls">
+        <strong>VEHICLE CONFIGURATION</strong>
+        <label for="capacity">Vehicle capacity (food items)</label>
+        <input id="capacity" type="number" min="1" max="1000" value="10">
+        <label for="speed">Average delivery speed (<span id="speedValue">15</span> km/h)</label>
+        <input id="speed" type="range" min="5" max="60" value="15">
+      </div>
+      <div class="muted">Static demonstration · Changes are saved in this browser only.</div>
     </aside>
     <main>
       <div class="topline">
@@ -66,17 +85,49 @@
       </section>
 
       <section id="orders" class="page">
-        <div class="card"><h2 class="section-title">Order register</h2><p class="section-subtitle">Static demonstration snapshot</p><input class="search" id="orderSearch" placeholder="Search by order ID or location"><div id="orderTable"></div></div>
+        <div class="grid2">
+          <div class="card">
+            <h2 class="section-title">Create a delivery order</h2><p class="section-subtitle">Changes are stored only in this browser.</p>
+            <form id="createOrder">
+              <div class="field"><label for="orderId">Order ID</label><input id="orderId" required></div>
+              <div class="field"><label for="orderLocation">Delivery location</label><select id="orderLocation"></select></div>
+              <div class="form-grid">
+                <div class="field"><label for="foodType">Food type</label><input id="foodType" value="Meals" required></div>
+                <div class="field"><label for="quantity">Food item quantity</label><input id="quantity" type="number" min="1" max="100" value="1" required></div>
+              </div>
+              <div class="field"><label for="deadline">Deadline (minutes)</label><input id="deadline" type="number" min="1" max="240" value="30" required></div>
+              <button class="button" type="submit">Add order</button>
+              <div id="orderMessage" class="muted" role="status"></div>
+            </form>
+          </div>
+          <div class="card">
+            <h2 class="section-title">Manage orders</h2><p class="section-subtitle">Search, remove, or export the current queue.</p>
+            <input class="search" id="orderSearch" aria-label="Search orders" placeholder="Search by order ID or location">
+            <label for="deleteOrder">Choose an order to remove</label><select id="deleteOrder"></select>
+            <div class="actions"><button class="button secondary" id="deleteOrderButton" type="button">Delete selected order</button><button class="button" id="exportOrders" type="button">Export orders CSV</button></div>
+          </div>
+        </div>
+        <div style="height:16px"></div>
+        <div class="card"><h2 class="section-title">Order register</h2><div id="orderTable"></div></div>
       </section>
 
       <section id="routes" class="page">
         <div class="grid4" id="routeMetrics"></div><div style="height:16px"></div>
         <div class="grid2"><div class="card"><h2 class="section-title">Optimized route map</h2><div id="routeMap"></div></div><div class="card"><h2 class="section-title">Trip summary</h2><div id="tripSummary"></div></div></div>
+        <div class="actions"><button class="button" id="exportRoutes" type="button">Export route summary</button></div>
       </section>
 
       <section id="analytics" class="page">
         <div class="grid4" id="analyticsMetrics"></div><div style="height:16px"></div>
         <div class="grid2"><div class="card"><h2 class="section-title">Delivery timeliness</h2><div id="timelinessChart" class="chart"></div></div><div class="card"><h2 class="section-title">Distance by trip</h2><div id="distanceChart" class="chart"></div></div></div>
+      </section>
+
+      <section id="settings" class="page">
+        <div class="grid4" id="settingsMetrics"></div><div style="height:16px"></div>
+        <div class="card"><h2 class="section-title">Campus location register</h2><p class="section-subtitle">Location coordinates used by the route planner</p><div id="locationTable"></div></div>
+        <div style="height:16px"></div>
+        <div class="card"><h2 class="section-title">Data export</h2><p class="section-subtitle">Download the static demo data.</p><div class="actions"><button class="button" id="exportLocations" type="button">Download campus locations</button><button class="button" id="exportSettingsOrders" type="button">Download current orders</button></div></div>
+        <div style="height:16px"></div><div class="notice">Surge hosts static files. This version has no shared backend: order and vehicle changes are local to your browser and do not sync with other visitors.</div>
       </section>
     </main>
   </div>
@@ -89,35 +140,216 @@
       ["Library",19.322,84.798],["Academic Block A",19.323,84.796],["Academic Block B",19.324,84.799],
       ["Administration",19.3215,84.792],["Boys Hostel",19.318,84.791],["CSE Block",19.325,84.794],["Sports Complex",19.317,84.8]
     ];
-    const orders = [
+    const seedOrders = [
       [1,1,"Meals",2,25,"Main Hostel"],[2,2,"Biryani",3,30,"Girls Hostel"],[3,3,"Snacks",1,20,"Library"],
       [4,4,"Meals",2,35,"Academic Block A"],[5,5,"Biryani",2,30,"Academic Block B"],[6,6,"Snacks",1,25,"Administration"],
       [7,7,"Meals",3,40,"Boys Hostel"],[8,8,"Meals",2,35,"CSE Block"],[9,9,"Snacks",1,20,"Sports Complex"],
       [10,1,"Biryani",2,30,"Main Hostel"],[11,3,"Meals",3,25,"Library"],[12,5,"Snacks",1,40,"Academic Block B"],
       [13,7,"Biryani",2,35,"Boys Hostel"],[14,8,"Meals",2,30,"CSE Block"],[15,2,"Snacks",1,25,"Girls Hostel"]
     ];
-    const capacity=10, speed=15;
-    function haversine(a,b) { const R=6371, rad=x=>x*Math.PI/180, dLat=rad(b[1]-a[1]), dLon=rad(b[2]-a[2]); const x=Math.sin(dLat/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLon/2)**2; return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x)); }
-    const grouped={}; orders.forEach(o=>{const id=o[1]; grouped[id]??={qty:0,count:0,deadline:o[4]}; grouped[id].qty+=o[3]; grouped[id].count++; grouped[id].deadline=Math.min(grouped[id].deadline,o[4]);});
-    const remaining=new Set(Object.keys(grouped).map(Number)); const trips=[];
-    while(remaining.size){let current=0,load=0,elapsed=0,route=[0],deliveries=[]; while(true){const candidates=[...remaining].filter(id=>grouped[id].qty+load<=capacity); if(!candidates.length)break; const next=candidates.reduce((a,b)=>haversine(locations[current],locations[a])<haversine(locations[current],locations[b])?a:b); const distance=haversine(locations[current],locations[next]); elapsed+=distance/speed*60; load+=grouped[next].qty; route.push(next); deliveries.push({location:locations[next][0],quantity:grouped[next].qty,arrival:elapsed,deadline:grouped[next].deadline,status:elapsed>grouped[next].deadline?"Late":"On Time"}); current=next; remaining.delete(next);} route.push(0); elapsed+=haversine(locations[current],locations[0])/speed*60; const distance=route.slice(1).reduce((s,n,i)=>s+haversine(locations[route[i]],locations[n]),0); trips.push({route,load,distance,duration:elapsed,deliveries});}
-    const totalDistance=trips.reduce((s,t)=>s+t.distance,0), late=trips.flatMap(t=>t.deliveries).filter(d=>d.status==="Late").length, allDeliveries=trips.flatMap(t=>t.deliveries), onTime=allDeliveries.length-late;
-    function tableRows(headers,rows){return `<table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join("")}</tr>`).join("")}</tbody></table>`;}
-    function renderMetrics(){
+    let orders = JSON.parse(localStorage.getItem("campusflow-orders") || "null") || seedOrders;
+    let capacity = Number(localStorage.getItem("campusflow-capacity")) || 10;
+    let speed = Number(localStorage.getItem("campusflow-speed")) || 15;
+    let trips = [], totalDistance = 0, allDeliveries = [], late = 0, onTime = 0;
+    const mapInstances = {};
+    const capacityInput = document.querySelector("#capacity");
+    const speedInput = document.querySelector("#speed");
+    capacityInput.value = capacity;
+    speedInput.value = speed;
+    document.querySelector("#speedValue").textContent = speed;
+
+    function haversine(a,b) {
+      const R=6371, rad=x=>x*Math.PI/180;
+      const dLat=rad(b[1]-a[1]), dLon=rad(b[2]-a[2]);
+      const x=Math.sin(dLat/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLon/2)**2;
+      return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+    }
+    function calculatePlan() {
+      const grouped={};
+      orders.forEach(o=>{
+        const id=o[1];
+        grouped[id] ||= {qty:0,count:0,deadline:o[4]};
+        grouped[id].qty+=o[3];
+        grouped[id].count++;
+        grouped[id].deadline=Math.min(grouped[id].deadline,o[4]);
+      });
+      const tooLarge=Object.entries(grouped).filter(([,item])=>item.qty>capacity);
+      if(tooLarge.length) throw new Error(`Capacity is too low for: ${tooLarge.map(([id])=>locations[id][0]).join(", ")}.`);
+      const remaining=new Set(Object.keys(grouped).map(Number));
+      trips=[];
+      while(remaining.size) {
+        let current=0,load=0,elapsed=0,route=[0],deliveries=[];
+        while(true) {
+          const candidates=[...remaining].filter(id=>grouped[id].qty+load<=capacity);
+          if(!candidates.length) break;
+          const next=candidates.reduce((a,b)=>haversine(locations[current],locations[a])<haversine(locations[current],locations[b])?a:b);
+          elapsed+=haversine(locations[current],locations[next])/speed*60;
+          load+=grouped[next].qty;
+          route.push(next);
+          deliveries.push({location:locations[next][0],quantity:grouped[next].qty,arrival:elapsed,deadline:grouped[next].deadline,status:elapsed>grouped[next].deadline?"Late":"On Time"});
+          current=next;
+          remaining.delete(next);
+        }
+        route.push(0);
+        elapsed+=haversine(locations[current],locations[0])/speed*60;
+        const distance=route.slice(1).reduce((sum,next,index)=>sum+haversine(locations[route[index]],locations[next]),0);
+        trips.push({route,load,distance,duration:elapsed,deliveries});
+      }
+      totalDistance=trips.reduce((sum,trip)=>sum+trip.distance,0);
+      allDeliveries=trips.flatMap(trip=>trip.deliveries);
+      late=allDeliveries.filter(delivery=>delivery.status==="Late").length;
+      onTime=allDeliveries.length-late;
+    }
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+    }
+    function tableRows(headers,rows) {
+      return `<table><thead><tr>${headers.map(h=>`<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(value=>`<td>${escapeHtml(value)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    }
+    function renderMetrics() {
+      const rate=allDeliveries.length?onTime/allDeliveries.length*100:0;
       document.querySelector("#metrics").innerHTML=[
-        ["TOTAL ORDERS",orders.length,"Orders in current queue"],["FOOD ITEMS",orders.reduce((s,o)=>s+o[3],0),"Items to be delivered"],["DELIVERY TRIPS",trips.length,"Vehicles / trips required"],["TOTAL DISTANCE",`${totalDistance.toFixed(2)} km`,"Estimated route distance"]
+        ["TOTAL ORDERS",orders.length,"Orders in current queue"],["FOOD ITEMS",orders.reduce((sum,o)=>sum+o[3],0),"Items to be delivered"],["DELIVERY TRIPS",trips.length,"Vehicles / trips required"],["TOTAL DISTANCE",`${totalDistance.toFixed(2)} km`,"Estimated route distance"]
       ].map(x=>`<div class="card"><div class="metric-label">${x[0]}</div><div class="metric-value">${x[1]}</div><div class="metric-note">${x[2]}</div></div>`).join("");
-      document.querySelector("#statusStats").innerHTML=`<div class="metric-label">On-time delivery rate</div><div class="metric-value">${(onTime/allDeliveries.length*100).toFixed(1)}%</div><div style="margin:14px 0"><span class="status on">${onTime} On Time</span> <span class="status late">${late} Late</span></div>`;
+      document.querySelector("#statusStats").innerHTML=`<div class="metric-label">On-time delivery rate</div><div class="metric-value">${rate.toFixed(1)}%</div><div style="margin:14px 0"><span class="status on">${onTime} On Time</span> <span class="status late">${late} Late</span></div>`;
       document.querySelector("#recentOrders").innerHTML=tableRows(["Order ID","Location","Items","Deadline"],orders.slice(-6).map(o=>[o[0],o[5],o[3],`${o[4]} min`]));
     }
-    function createMap(id,selected=null){const el=document.getElementById(id); if(el._leaflet)return; const map=L.map(el).setView([19.321,84.796],15); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap"}).addTo(map); locations.forEach((l,i)=>L.marker([l[1],l[2]]).addTo(map).bindPopup(`<b>${l[0]}</b>`)); (selected?[trips[selected]]:trips).forEach((trip,i)=>{const coords=trip.route.map(x=>[locations[x][1],locations[x][2]]); L.polyline(coords,{color:["#ff922e","#29c779","#4da3ff","#bd8cff"][i%4],weight:5}).addTo(map);}); return map;}
-    function renderOrders(filter=""){const f=filter.toLowerCase(); const filtered=orders.filter(o=>String(o[0]).includes(f)||o[5].toLowerCase().includes(f)); document.querySelector("#orderTable").innerHTML=tableRows(["Order ID","Location","Food","Quantity","Deadline"],filtered.map(o=>[o[0],o[5],o[2],o[3],`${o[4]} min`]));}
-    function renderRoutes(){document.querySelector("#routeMetrics").innerHTML=[["TRIPS REQUIRED",trips.length,"Planned trips"],["TOTAL DISTANCE",`${totalDistance.toFixed(2)} km`,"Route distance"],["TRAVEL TIME",`${trips.reduce((s,t)=>s+t.duration,0).toFixed(1)} min`,"Estimated total"],["ON-TIME STOPS",onTime,"Stops on schedule"]].map(x=>`<div class="card"><div class="metric-label">${x[0]}</div><div class="metric-value">${x[1]}</div><div class="metric-note">${x[2]}</div></div>`).join(""); document.querySelector("#tripSummary").innerHTML=trips.map((t,i)=>`<div style="padding:10px 0;border-bottom:1px solid #30363d"><b>Trip ${i+1}</b><div style="color:#9ca3af;font-size:12px;margin:5px 0">${t.route.slice(1,-1).map(x=>locations[x][0]).join(" → ")}</div><div>${t.load}/${capacity} items · ${t.distance.toFixed(2)} km · ${t.duration.toFixed(1)} min</div></div>`).join("");}
-    function renderAnalytics(){const a=[["ORDERS",orders.length,"Total"],["DELIVERY STOPS",new Set(orders.map(o=>o[1])).size,"Unique locations"],["ON-TIME RATE",`${(onTime/allDeliveries.length*100).toFixed(1)}%`,"Scheduled stops"],["LATE STOPS",late,"Need attention"]]; document.querySelector("#analyticsMetrics").innerHTML=a.map(x=>`<div class="card"><div class="metric-label">${x[0]}</div><div class="metric-value">${x[1]}</div><div class="metric-note">${x[2]}</div></div>`).join(""); Plotly.newPlot("timelinessChart",[ {type:"pie",labels:["On Time","Late"],values:[onTime,late],hole:.62,marker:{colors:["#29c779","#ff6262"]}}],{paper_bgcolor:"rgba(0,0,0,0)",plot_bgcolor:"rgba(0,0,0,0)",font:{color:"#d8dee5"},margin:{t:10,b:10,l:10,r:10}}, {displayModeBar:false}); Plotly.newPlot("distanceChart",[ {type:"bar",x:trips.map((_,i)=>`Trip ${i+1}`),y:trips.map(t=>t.distance),marker:{color:"#ff922e"}}],{paper_bgcolor:"rgba(0,0,0,0)",plot_bgcolor:"rgba(0,0,0,0)",font:{color:"#d8dee5"},margin:{t:20,b:30,l:40,r:10},yaxis:{gridcolor:"#30363d",title:"Distance (km)"}}, {displayModeBar:false}); Plotly.newPlot("utilChart",[ {type:"bar",x:trips.map((_,i)=>`Trip ${i+1}`),y:trips.map(t=>t.load),marker:{color:"#ff922e"}}],{paper_bgcolor:"rgba(0,0,0,0)",plot_bgcolor:"rgba(0,0,0,0)",font:{color:"#d8dee5"},margin:{t:20,b:30,l:35,r:10},yaxis:{gridcolor:"#30363d",title:"Items"}}, {displayModeBar:false});}
-    renderMetrics(); renderOrders(); renderRoutes(); renderAnalytics();
-    document.querySelectorAll("nav button").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active")); button.classList.add("active"); document.querySelectorAll(".page").forEach(p=>p.classList.remove("active")); document.querySelector("#"+button.dataset.page).classList.add("active"); const titles={overview:["Delivery Overview","A live operational snapshot of campus food deliveries"],orders:["Order Management","Create, search, review and manage delivery orders"],routes:["Route Optimization","Capacity-aware planning using the Nearest Neighbour algorithm"],analytics:["Delivery Analytics","Understand route performance, capacity and timeliness"]}; document.querySelector("#title").textContent=titles[button.dataset.page][0]; document.querySelector("#subtitle").textContent=titles[button.dataset.page][1]; setTimeout(()=>{if(button.dataset.page==="overview"){createMap("map");Plotly.Plots.resize(document.querySelector("#utilChart"));}if(button.dataset.page==="routes")createMap("routeMap");if(button.dataset.page==="analytics"){Plotly.Plots.resize(document.querySelector("#timelinessChart"));Plotly.Plots.resize(document.querySelector("#distanceChart"));}},50);}));
-    document.querySelector("#orderSearch").addEventListener("input",e=>renderOrders(e.target.value));
-    setTimeout(()=>createMap("map"),100);
+    function createMap(id) {
+      const element=document.getElementById(id);
+      if(!element || !window.L) return;
+      if(mapInstances[id]) mapInstances[id].remove();
+      const map=L.map(element).setView([19.321,84.796],15);
+      mapInstances[id]=map;
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap"}).addTo(map);
+      locations.forEach(location=>L.marker([location[1],location[2]]).addTo(map).bindPopup(`<b>${escapeHtml(location[0])}</b>`));
+      trips.forEach((trip,index)=>{
+        const coords=trip.route.map(id=>[locations[id][1],locations[id][2]]);
+        L.polyline(coords,{color:["#ff922e","#29c779","#4da3ff","#bd8cff"][index%4],weight:5}).addTo(map);
+      });
+    }
+    function renderOrders(filter="") {
+      const query=filter.toLowerCase();
+      const filtered=orders.filter(o=>String(o[0]).toLowerCase().includes(query)||o[5].toLowerCase().includes(query));
+      document.querySelector("#orderTable").innerHTML=tableRows(["Order ID","Location","Food","Quantity","Deadline"],filtered.map(o=>[o[0],o[5],o[2],o[3],`${o[4]} min`]));
+      document.querySelector("#deleteOrder").innerHTML=orders.map(o=>`<option value="${escapeHtml(o[0])}">${escapeHtml(o[0])} — ${escapeHtml(o[5])}</option>`).join("");
+      const locationSelect=document.querySelector("#orderLocation");
+      locationSelect.innerHTML=locations.slice(1).map((location,index)=>`<option value="${index+1}">${escapeHtml(location[0])}</option>`).join("");
+      let nextId=Math.max(0,...orders.map(o=>Number(o[0])||0))+1;
+      while(orders.some(order=>String(order[0]).toLowerCase()===`ord-${String(nextId).padStart(3,"0")}`.toLowerCase())) nextId++;
+      document.querySelector("#orderId").value=`ORD-${String(nextId).padStart(3,"0")}`;
+    }
+    function renderRoutes() {
+      const duration=trips.reduce((sum,trip)=>sum+trip.duration,0);
+      document.querySelector("#routeMetrics").innerHTML=[["TRIPS REQUIRED",trips.length,"Planned trips"],["TOTAL DISTANCE",`${totalDistance.toFixed(2)} km`,"Route distance"],["TRAVEL TIME",`${duration.toFixed(1)} min`,"Estimated total"],["ON-TIME STOPS",onTime,"Stops on schedule"]].map(x=>`<div class="card"><div class="metric-label">${x[0]}</div><div class="metric-value">${x[1]}</div><div class="metric-note">${x[2]}</div></div>`).join("");
+      document.querySelector("#tripSummary").innerHTML=trips.map((trip,index)=>`<div style="padding:10px 0;border-bottom:1px solid #30363d"><b>Trip ${index+1}</b><div style="color:#9ca3af;font-size:12px;margin:5px 0">Canteen → ${trip.route.slice(1,-1).map(id=>escapeHtml(locations[id][0])).join(" → ")} → Canteen</div><div>${trip.load}/${capacity} items · ${trip.distance.toFixed(2)} km · ${trip.duration.toFixed(1)} min</div>${tableRows(["Location","Items","Arrival","Deadline","Status"],trip.deliveries.map(d=>[d.location,d.quantity,`${d.arrival.toFixed(1)} min`,`${d.deadline} min`,d.status]))}</div>`).join("");
+    }
+    function renderAnalytics() {
+      const rate=allDeliveries.length?onTime/allDeliveries.length*100:0;
+      const metrics=[["ORDERS",orders.length,"Total"],["DELIVERY STOPS",new Set(orders.map(o=>o[1])).size,"Unique locations"],["ON-TIME RATE",`${rate.toFixed(1)}%`,"Scheduled stops"],["LATE STOPS",late,"Need attention"]];
+      document.querySelector("#analyticsMetrics").innerHTML=metrics.map(x=>`<div class="card"><div class="metric-label">${x[0]}</div><div class="metric-value">${x[1]}</div><div class="metric-note">${x[2]}</div></div>`).join("");
+    }
+    function renderSettings() {
+      document.querySelector("#settingsMetrics").innerHTML=[["VEHICLE CAPACITY",`${capacity} items`,"Items per trip"],["DELIVERY SPEED",`${speed} km/h`,"Average speed"],["CAMPUS LOCATIONS",locations.length,"Registered locations"],["CURRENT ORDERS",orders.length,"In this browser"]].map(x=>`<div class="card"><div class="metric-label">${x[0]}</div><div class="metric-value">${x[1]}</div><div class="metric-note">${x[2]}</div></div>`).join("");
+      document.querySelector("#locationTable").innerHTML=tableRows(["Location","Latitude","Longitude"],locations.map(location=>location));
+    }
+    function downloadCsv(filename,headers,rows) {
+      const quote=value=>`"${String(value).replace(/"/g,'""')}"`;
+      const content=[headers,...rows].map(row=>row.map(quote).join(",")).join("\r\n");
+      const url=URL.createObjectURL(new Blob([content],{type:"text/csv;charset=utf-8"}));
+      const anchor=document.createElement("a");
+      anchor.href=url; anchor.download=filename; anchor.click();
+      URL.revokeObjectURL(url);
+    }
+    function renderAll() {
+      try {
+        calculatePlan();
+        document.querySelector("#orderMessage").textContent="";
+      } catch(error) {
+        trips=[]; allDeliveries=[]; totalDistance=0; late=0; onTime=0;
+        document.querySelector("#orderMessage").textContent=error.message;
+      }
+      renderMetrics();
+      renderOrders(document.querySelector("#orderSearch").value);
+      renderRoutes();
+      renderAnalytics();
+      renderSettings();
+      if(mapInstances.map) createMap("map");
+      if(mapInstances.routeMap) createMap("routeMap");
+      if(document.querySelector("#overview").classList.contains("active")) renderUtilChart();
+    }
+    function renderUtilChart() {
+      if(!window.Plotly || !document.querySelector("#overview").classList.contains("active")) return;
+      Plotly.newPlot("utilChart",[{type:"bar",x:trips.map((_,i)=>`Trip ${i+1}`),y:trips.map(trip=>trip.load),marker:{color:"#ff922e"}}],{paper_bgcolor:"rgba(0,0,0,0)",plot_bgcolor:"rgba(0,0,0,0)",font:{color:"#d8dee5"},margin:{t:20,b:30,l:35,r:10},yaxis:{gridcolor:"#30363d",title:"Items"}},{displayModeBar:false,responsive:true});
+    }
+    function renderCharts() {
+      if(!window.Plotly) return;
+      Plotly.newPlot("timelinessChart",[{type:"pie",labels:["On Time","Late"],values:[onTime,late],hole:.62,marker:{colors:["#29c779","#ff6262"]}}],{paper_bgcolor:"rgba(0,0,0,0)",plot_bgcolor:"rgba(0,0,0,0)",font:{color:"#d8dee5"},margin:{t:10,b:10,l:10,r:10}},{displayModeBar:false,responsive:true});
+      Plotly.newPlot("distanceChart",[{type:"bar",x:trips.map((_,i)=>`Trip ${i+1}`),y:trips.map(trip=>trip.distance),marker:{color:"#ff922e"}}],{paper_bgcolor:"rgba(0,0,0,0)",plot_bgcolor:"rgba(0,0,0,0)",font:{color:"#d8dee5"},margin:{t:20,b:30,l:40,r:10},yaxis:{gridcolor:"#30363d",title:"Distance (km)"}},{displayModeBar:false,responsive:true});
+    }
+
+    renderAll();
+    document.querySelectorAll("nav button").forEach(button=>button.addEventListener("click",()=>{
+      document.querySelectorAll("nav button").forEach(item=>item.classList.remove("active"));
+      button.classList.add("active");
+      document.querySelectorAll(".page").forEach(page=>page.classList.remove("active"));
+      document.querySelector(`#${button.dataset.page}`).classList.add("active");
+      const titles={
+        overview:["Delivery Overview","A live operational snapshot of campus food deliveries"],
+        orders:["Order Management","Create, search, review and manage delivery orders"],
+        routes:["Route Optimization","Capacity-aware planning using the Nearest Neighbour algorithm"],
+        analytics:["Delivery Analytics","Understand route performance, capacity and timeliness"],
+        settings:["System Settings","Configure fleet assumptions and inspect project data"]
+      };
+      document.querySelector("#title").textContent=titles[button.dataset.page][0];
+      document.querySelector("#subtitle").textContent=titles[button.dataset.page][1];
+      setTimeout(()=>{
+        if(button.dataset.page==="overview"){createMap("map");renderUtilChart();}
+        if(button.dataset.page==="routes")createMap("routeMap");
+        if(button.dataset.page==="analytics")renderCharts();
+      },50);
+    }));
+    document.querySelector("#orderSearch").addEventListener("input",event=>renderOrders(event.target.value));
+    document.querySelector("#createOrder").addEventListener("submit",event=>{
+      event.preventDefault();
+      const id=document.querySelector("#orderId").value.trim();
+      if(orders.some(order=>String(order[0]).toLowerCase()===id.toLowerCase())) {
+        document.querySelector("#orderMessage").textContent="That order ID already exists.";
+        return;
+      }
+      const locationId=Number(document.querySelector("#orderLocation").value);
+      orders.push([id,locationId,document.querySelector("#foodType").value.trim(),Number(document.querySelector("#quantity").value),Number(document.querySelector("#deadline").value),locations[locationId][0]]);
+      localStorage.setItem("campusflow-orders",JSON.stringify(orders));
+      event.target.reset();
+      document.querySelector("#quantity").value=1;
+      document.querySelector("#deadline").value=30;
+      renderAll();
+      document.querySelector("#orderMessage").textContent="Order added to this browser's demo queue.";
+    });
+    document.querySelector("#deleteOrderButton").addEventListener("click",()=>{
+      const selected=document.querySelector("#deleteOrder").value;
+      if(!selected) return;
+      orders=orders.filter(order=>String(order[0])!==selected);
+      localStorage.setItem("campusflow-orders",JSON.stringify(orders));
+      renderAll();
+    });
+    document.querySelector("#exportOrders").addEventListener("click",()=>downloadCsv("campus_orders.csv",["order_id","location_id","food_items","quantity","deadline_minutes","location_name"],orders));
+    document.querySelector("#exportSettingsOrders").addEventListener("click",()=>downloadCsv("campus_orders.csv",["order_id","location_id","food_items","quantity","deadline_minutes","location_name"],orders));
+    document.querySelector("#exportLocations").addEventListener("click",()=>downloadCsv("campus_locations.csv",["location","latitude","longitude"],locations));
+    document.querySelector("#exportRoutes").addEventListener("click",()=>downloadCsv("optimized_routes.csv",["Trip","Route","Load","Distance (km)","Duration (min)"],trips.map((trip,index)=>[`Trip ${index+1}`,["Canteen",...trip.route.slice(1,-1).map(id=>locations[id][0]),"Canteen"].join(" -> "),trip.load,trip.distance.toFixed(3),trip.duration.toFixed(2)])));
+    capacityInput.addEventListener("change",()=>{
+      capacity=Math.max(1,Math.min(1000,Number(capacityInput.value)||1));
+      capacityInput.value=capacity;
+      localStorage.setItem("campusflow-capacity",capacity);
+      renderAll();
+    });
+    speedInput.addEventListener("input",()=>{
+      speed=Number(speedInput.value);
+      document.querySelector("#speedValue").textContent=speed;
+      localStorage.setItem("campusflow-speed",speed);
+      renderAll();
+    });
+    createMap("map");
+    renderUtilChart();
   </script>
 </body>
 </html>
