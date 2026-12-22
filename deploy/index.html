@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CampusFlow - Campus Delivery Optimizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=display" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root { --bg:#101214; --panel:#191c20; --panel2:#202429; --line:#30363d; --text:#f3f4f6; --muted:#9ca3af; --orange:#ff922e; --green:#29c779; --red:#ff6262; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:radial-gradient(circle at 80% 0%,#25201a 0%,#101214 38%); color:var(--text); font-family:"DM Sans",sans-serif; }
+    .shell { display:grid; grid-template-columns:220px minmax(0,1fr); min-height:100vh; }
+    aside { position:sticky; top:0; height:100vh; padding:24px 18px; background:#15181b; border-right:1px solid #2b3035; }
+    .brand { font-size:24px; font-weight:800; } .brand span { color:var(--orange); }
+    .caption { margin:8px 0 28px; color:#8d969f; font-size:11px; letter-spacing:1.4px; font-weight:700; }
+    nav button { display:block; width:100%; margin:5px 0; padding:12px 10px; border:0; border-radius:8px; background:transparent; color:#cbd1d8; text-align:left; cursor:pointer; font-weight:700; }
+    nav button.active, nav button:hover { background:#252a30; color:#fff; }
+    main { min-width:0; padding:24px 30px 38px; }
+    .topline { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--line); margin-bottom:22px; padding-bottom:16px; }
+    .eyebrow { color:var(--orange); font-size:11px; letter-spacing:1.7px; font-weight:800; }
+    h1 { margin:5px 0 4px; font-size:30px; } .subtitle { color:var(--muted); }
+    .online { border:1px solid rgba(41,199,121,.35); background:rgba(41,199,121,.13); color:#55e39b; border-radius:30px; padding:9px 12px; font-size:12px; font-weight:700; }
+    .grid4 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; } .grid2 { display:grid; grid-template-columns:1.7fr 1fr; gap:14px; }
+    .card { background:linear-gradient(145deg,var(--panel2),var(--panel)); border:1px solid var(--line); border-radius:15px; padding:16px; }
+    .metric-label { color:#a5adb6; font-size:12px; } .metric-value { margin-top:8px; font-size:28px; font-weight:800; } .metric-note { margin-top:5px; color:#8b949e; font-size:11px; }
+    .section-title { margin:0 0 4px; font-size:17px; } .section-subtitle { margin:0 0 12px; color:#8e98a2; font-size:12px; }
+    #map { height:430px; border-radius:12px; } table { width:100%; border-collapse:collapse; font-size:13px; } th,td { padding:10px 8px; border-bottom:1px solid var(--line); text-align:left; } th { color:#a5adb6; }
+    .status { border-radius:20px; padding:4px 8px; font-size:11px; font-weight:700; } .on { background:rgba(41,199,121,.15); color:#58e49d; } .late { background:rgba(255,98,98,.15); color:#ff8585; }
+    .chart { height:260px; }
+    .page { display:none; } .page.active { display:block; }
+    .search { width:100%; margin-bottom:12px; padding:10px 12px; border:1px solid #3a424a; border-radius:8px; background:#22272c; color:#fff; }
+    .notice { color:#aeb5bc; background:#202429; border:1px solid #30363d; border-radius:10px; padding:12px; font-size:13px; }
+    @media (max-width:900px) { .shell{grid-template-columns:1fr} aside{position:relative;height:auto} nav{display:flex;overflow:auto} nav button{white-space:nowrap;width:auto} main{padding:20px} .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <div class="brand">Campus<span>Flow</span></div>
+      <div class="caption">CAMPUS DELIVERY CONTROL CENTER</div>
+      <nav>
+        <button class="active" data-page="overview">Dashboard</button>
+        <button data-page="orders">Order Management</button>
+        <button data-page="routes">Route Optimization</button>
+        <button data-page="analytics">Analytics</button>
+      </nav>
+    </aside>
+    <main>
+      <div class="topline">
+        <div><div class="eyebrow">CAMPUSFLOW / OPERATIONS</div><h1 id="title">Delivery Overview</h1><div class="subtitle" id="subtitle">A live operational snapshot of campus food deliveries</div></div>
+        <div class="online">SYSTEM ONLINE</div>
+      </div>
+
+      <section id="overview" class="page active">
+        <div class="grid4" id="metrics"></div>
+        <div style="height:16px"></div>
+        <div class="grid2">
+          <div class="card"><h2 class="section-title">Live delivery route map</h2><p class="section-subtitle">Campus stops and optimized route</p><div id="map"></div></div>
+          <div class="card"><h2 class="section-title">Today's delivery status</h2><p class="section-subtitle">Calculated from the current route plan</p><div id="statusStats"></div><div id="utilChart" class="chart"></div></div>
+        </div>
+        <div style="height:16px"></div>
+        <div class="card"><h2 class="section-title">Recent orders</h2><div id="recentOrders"></div></div>
+      </section>
+
+      <section id="orders" class="page">
+        <div class="card"><h2 class="section-title">Order register</h2><p class="section-subtitle">Static demonstration snapshot</p><input class="search" id="orderSearch" placeholder="Search by order ID or location"><div id="orderTable"></div></div>
+      </section>
+
+      <section id="routes" class="page">
+        <div class="grid4" id="routeMetrics"></div><div style="height:16px"></div>
+        <div class="grid2"><div class="card"><h2 class="section-title">Optimized route map</h2><div id="routeMap"></div></div><div class="card"><h2 class="section-title">Trip summary</h2><div id="tripSummary"></div></div></div>
+      </section>
+
+      <section id="analytics" class="page">
+        <div class="grid4" id="analyticsMetrics"></div><div style="height:16px"></div>
+        <div class="grid2"><div class="card"><h2 class="section-title">Delivery timeliness</h2><div id="timelinessChart" class="chart"></div></div><div class="card"><h2 class="section-title">Distance by trip</h2><div id="distanceChart" class="chart"></div></div></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script>
+    const locations = [
+      ["Canteen",19.32,84.795],["Main Hostel",19.321,84.797],["Girls Hostel",19.319,84.793],
+      ["Library",19.322,84.798],["Academic Block A",19.323,84.796],["Academic Block B",19.324,84.799],
+      ["Administration",19.3215,84.792],["Boys Hostel",19.318,84.791],["CSE Block",19.325,84.794],["Sports Complex",19.317,84.8]
+    ];
+    const orders = [
+      [1,1,"Meals",2,25,"Main Hostel"],[2,2,"Biryani",3,30,"Girls Hostel"],[3,3,"Snacks",1,20,"Library"],
+      [4,4,"Meals",2,35,"Academic Block A"],[5,5,"Biryani",2,30,"Academic Block B"],[6,6,"Snacks",1,25,"Administration"],
+      [7,7,"Meals",3,40,"Boys Hostel"],[8,8,"Meals",2,35,"CSE Block"],[9,9,"Snacks",1,20,"Sports Complex"],
+      [10,1,"Biryani",2,30,"Main Hostel"],[11,3,"Meals",3,25,"Library"],[12,5,"Snacks",1,40,"Academic Block B"],
+      [13,7,"Biryani",2,35,"Boys Hostel"],[14,8,"Meals",2,30,"CSE Block"],[15,2,"Snacks",1,25,"Girls Hostel"]
+    ];
+    const capacity=10, speed=15;
+    function haversine(a,b) { const R=6371, rad=x=>x*Math.PI/180, dLat=rad(b[1]-a[1]), dLon=rad(b[2]-a[2]); const x=Math.sin(dLat/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLon/2)**2; return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x)); }
+    const grouped={}; orders.forEach(o=>{const id=o[1]; grouped[id]??={qty:0,count:0,deadline:o[4]}; grouped[id].qty+=o[3]; grouped[id].count++; grouped[id].deadline=Math.min(grouped[id].deadline,o[4]);});
+    const remaining=new Set(Object.keys(grouped).map(Number)); const trips=[];
+    while(remaining.size){let current=0,load=0,elapsed=0,route=[0],deliveries=[]; while(true){const candidates=[...remaining].filter(id=>grouped[id].qty+load<=capacity); if(!candidates.length)break; const next=candidates.reduce((a,b)=>haversine(locations[current],locations[a])<haversine(locations[current],locations[b])?a:b); const distance=haversine(locations[current],locations[next]); elapsed+=distance/speed*60; load+=grouped[next].qty; route.push(next); deliveries.push({location:locations[next][0],quantity:grouped[next].qty,arrival:elapsed,deadline:grouped[next].deadline,status:elapsed>grouped[next].deadline?"Late":"On Time"}); current=next; remaining.delete(next);} route.push(0); elapsed+=haversine(locations[current],locations[0])/speed*60; const distance=route.slice(1).reduce((s,n,i)=>s+haversine(locations[route[i]],locations[n]),0); trips.push({route,load,distance,duration:elapsed,deliveries});}
+    const totalDistance=trips.reduce((s,t)=>s+t.distance,0), late=trips.flatMap(t=>t.deliveries).filter(d=>d.status==="Late").length, allDeliveries=trips.flatMap(t=>t.deliveries), onTime=allDeliveries.length-late;
+    function tableRows(headers,rows){return `<table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join("")}</tr>`).join("")}</tbody></table>`;}
+    function renderMetrics(){
+      document.querySelector("#metrics").innerHTML=[
+        ["TOTAL ORDERS",orders.length,"Orders in current queue"],["FOOD ITEMS",orders.reduce((s,o)=>s+o[3],0),"Items to be delivered"],["DELIVERY TRIPS",trips.length,"Vehicles / trips required"],["TOTAL DISTANCE",`${totalDistance.toFixed(2)} km`,"Estimated route distance"]
+      ].map(x=>`<div class="card"><div class="metric-label">${x[0]}</div><div class="metric-value">${x[1]}</div><div class="metric-note">${x[2]}</div></div>`).join("");
+      document.querySelector("#statusStats").innerHTML=`<div class="metric-label">On-time delivery rate</div><div class="metric-value">${(onTime/allDeliveries.length*100).toFixed(1)}%</div><div style="margin:14px 0"><span class="status on">${onTime} On Time</span> <span class="status late">${late} Late</span></div>`;
+      document.querySelector("#recentOrders").innerHTML=tableRows(["Order ID","Location","Items","Deadline"],orders.slice(-6).map(o=>[o[0],o[5],o[3],`${o[4]} min`]));
+    }
+    function createMap(id,selected=null){const el=document.getElementById(id); if(el._leaflet)return; const map=L.map(el).setView([19.321,84.796],15); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap"}).addTo(map); locations.forEach((l,i)=>L.marker([l[1],l[2]]).addTo(map).bindPopup(`<b>${l[0]}</b>`)); (selected?[trips[selected]]:trips).forEach((trip,i)=>{const coords=trip.route.map(x=>[locations[x][1],locations[x][2]]); L.polyline(coords,{color:["#ff922e","#29c779","#4da3ff","#bd8cff"][i%4],weight:5}).addTo(map);}); return map;}
+    function renderOrders(filter=""){const f=filter.toLowerCase(); const filtered=orders.filter(o=>String(o[0]).includes(f)||o[5].toLowerCase().includes(f)); document.querySelector("#orderTable").innerHTML=tableRows(["Order ID","Location","Food","Quantity","Deadline"],filtered.map(o=>[o[0],o[5],o[2],o[3],`${o[4]} min`]));}
+    function renderRoutes(){document.querySelector("#routeMetrics").innerHTML=[["TRIPS REQUIRED",trips.length,"Planned trips"],["TOTAL DISTANCE",`${totalDistance.toFixed(2)} km`,"Route distance"],["TRAVEL TIME",`${trips.reduce((s,t)=>s+t.duration,0).toFixed(1)} min`,"Estimated total"],["ON-TIME STOPS",onTime,"Stops on schedule"]].map(x=>`<div class="card"><div class="metric-label">${x[0]}</div><div class="metric-value">${x[1]}</div><div class="metric-note">${x[2]}</div></div>`).join(""); document.querySelector("#tripSummary").innerHTML=trips.map((t,i)=>`<div style="padding:10px 0;border-bottom:1px solid #30363d"><b>Trip ${i+1}</b><div style="color:#9ca3af;font-size:12px;margin:5px 0">${t.route.slice(1,-1).map(x=>locations[x][0]).join(" → ")}</div><div>${t.load}/${capacity} items · ${t.distance.toFixed(2)} km · ${t.duration.toFixed(1)} min</div></div>`).join("");}
+    function renderAnalytics(){const a=[["ORDERS",orders.length,"Total"],["DELIVERY STOPS",new Set(orders.map(o=>o[1])).size,"Unique locations"],["ON-TIME RATE",`${(onTime/allDeliveries.length*100).toFixed(1)}%`,"Scheduled stops"],["LATE STOPS",late,"Need attention"]]; document.querySelector("#analyticsMetrics").innerHTML=a.map(x=>`<div class="card"><div class="metric-label">${x[0]}</div><div class="metric-value">${x[1]}</div><div class="metric-note">${x[2]}</div></div>`).join(""); Plotly.newPlot("timelinessChart",[ {type:"pie",labels:["On Time","Late"],values:[onTime,late],hole:.62,marker:{colors:["#29c779","#ff6262"]}}],{paper_bgcolor:"rgba(0,0,0,0)",plot_bgcolor:"rgba(0,0,0,0)",font:{color:"#d8dee5"},margin:{t:10,b:10,l:10,r:10}}, {displayModeBar:false}); Plotly.newPlot("distanceChart",[ {type:"bar",x:trips.map((_,i)=>`Trip ${i+1}`),y:trips.map(t=>t.distance),marker:{color:"#ff922e"}}],{paper_bgcolor:"rgba(0,0,0,0)",plot_bgcolor:"rgba(0,0,0,0)",font:{color:"#d8dee5"},margin:{t:20,b:30,l:40,r:10},yaxis:{gridcolor:"#30363d",title:"Distance (km)"}}, {displayModeBar:false}); Plotly.newPlot("utilChart",[ {type:"bar",x:trips.map((_,i)=>`Trip ${i+1}`),y:trips.map(t=>t.load),marker:{color:"#ff922e"}}],{paper_bgcolor:"rgba(0,0,0,0)",plot_bgcolor:"rgba(0,0,0,0)",font:{color:"#d8dee5"},margin:{t:20,b:30,l:35,r:10},yaxis:{gridcolor:"#30363d",title:"Items"}}, {displayModeBar:false});}
+    renderMetrics(); renderOrders(); renderRoutes(); renderAnalytics();
+    document.querySelectorAll("nav button").forEach(button=>button.addEventListener("click",()=>{document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active")); button.classList.add("active"); document.querySelectorAll(".page").forEach(p=>p.classList.remove("active")); document.querySelector("#"+button.dataset.page).classList.add("active"); const titles={overview:["Delivery Overview","A live operational snapshot of campus food deliveries"],orders:["Order Management","Create, search, review and manage delivery orders"],routes:["Route Optimization","Capacity-aware planning using the Nearest Neighbour algorithm"],analytics:["Delivery Analytics","Understand route performance, capacity and timeliness"]}; document.querySelector("#title").textContent=titles[button.dataset.page][0]; document.querySelector("#subtitle").textContent=titles[button.dataset.page][1]; setTimeout(()=>{if(button.dataset.page==="overview"){createMap("map");Plotly.Plots.resize(document.querySelector("#utilChart"));}if(button.dataset.page==="routes")createMap("routeMap");if(button.dataset.page==="analytics"){Plotly.Plots.resize(document.querySelector("#timelinessChart"));Plotly.Plots.resize(document.querySelector("#distanceChart"));}},50);}));
+    document.querySelector("#orderSearch").addEventListener("input",e=>renderOrders(e.target.value));
+    setTimeout(()=>createMap("map"),100);
+  </script>
+</body>
+</html>
