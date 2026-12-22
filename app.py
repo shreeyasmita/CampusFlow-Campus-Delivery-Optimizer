@@ -630,7 +630,7 @@ if page == "Overview":
             )
             st.dataframe(
                 recent[["order_id", "Delivery Location", "quantity", "deadline_minutes"]],
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
     with c2:
@@ -644,7 +644,7 @@ if page == "Overview":
                 trip_chart, x="Trip", y="Distance (km)", text_auto=".2f",
                 color_discrete_sequence=["#ff922e"],
             )
-            st.plotly_chart(dark_plot(fig, 260), use_container_width=True)
+            st.plotly_chart(dark_plot(fig, 260), width="stretch")
         else:
             st.info("No route data available.")
 
@@ -666,7 +666,7 @@ elif page == "Order Management":
             selected_location = st.selectbox("Delivery location", location_names)
             qty = st.number_input("Food item quantity", min_value=1, max_value=100, value=1)
             deadline = st.number_input("Deadline (minutes)", min_value=1, max_value=240, value=30)
-            submit = st.form_submit_button("＋ Add order", use_container_width=True)
+            submit = st.form_submit_button("＋ Add order", width="stretch")
 
         if submit:
             if not new_id.strip():
@@ -701,7 +701,7 @@ elif page == "Order Management":
             filtered = filtered[mask]
         st.dataframe(
             filtered[["order_id", "Delivery Location", "quantity", "deadline_minutes"]],
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
             height=360,
         )
@@ -715,7 +715,7 @@ elif page == "Order Management":
         )
         b1, b2 = st.columns([1, 3])
         with b1:
-            if st.button("🗑 Delete order", use_container_width=True):
+            if st.button("🗑 Delete order", width="stretch"):
                 st.session_state.orders = st.session_state.orders[
                     st.session_state.orders["order_id"].astype(str) != selected_delete
                 ].reset_index(drop=True)
@@ -727,7 +727,7 @@ elif page == "Order Management":
                 data=st.session_state.orders.to_csv(index=False),
                 file_name="campus_orders.csv",
                 mime="text/csv",
-                use_container_width=True,
+                width="stretch",
             )
     else:
         st.info("There are no orders to manage.")
@@ -773,7 +773,7 @@ elif page == "Route Optimization":
                     st.metric("Estimated duration", f"{trip['duration']:.1f} min")
                     st.dataframe(
                         pd.DataFrame(trip["deliveries"]),
-                        use_container_width=True,
+                        width="stretch",
                         hide_index=True,
                     )
     else:
@@ -823,7 +823,7 @@ elif page == "Analytics":
                 color="Status",
                 color_discrete_map={"On Time": "#29c779", "Late": "#ff6262"},
             )
-            st.plotly_chart(dark_plot(fig, 310), use_container_width=True)
+            st.plotly_chart(dark_plot(fig, 310), width="stretch")
         else:
             st.info("No delivery stops to analyze.")
     with col2:
@@ -839,7 +839,7 @@ elif page == "Analytics":
             )
             fig.add_hline(y=capacity, line_dash="dash", line_color="#29c779",
                           annotation_text="Vehicle capacity")
-            st.plotly_chart(dark_plot(fig, 310), use_container_width=True)
+            st.plotly_chart(dark_plot(fig, 310), width="stretch")
         else:
             st.info("No trip data to analyze.")
 
@@ -855,8 +855,8 @@ elif page == "Analytics":
             dist_df, x="Trip", y="Distance (km)", markers=True,
             color_discrete_sequence=["#ff922e"],
         )
-        st.plotly_chart(dark_plot(fig, 300), use_container_width=True)
-        st.dataframe(dist_df.round(2), use_container_width=True, hide_index=True)
+        st.plotly_chart(dark_plot(fig, 300), width="stretch")
+        st.dataframe(dist_df.round(2), width="stretch", hide_index=True)
     else:
         st.info("No route data to analyze.")
 
@@ -874,7 +874,7 @@ elif page == "Settings":
 
     st.write("")
     st.markdown('<div class="panel-title">📍 Campus location register</div>', unsafe_allow_html=True)
-    st.dataframe(campus, use_container_width=True, hide_index=True)
+    st.dataframe(campus, width="stretch", hide_index=True)
 
     st.write("")
     st.markdown('<div class="panel-title">Data export</div>', unsafe_allow_html=True)
@@ -885,7 +885,7 @@ elif page == "Settings":
             data=campus.to_csv(index=False),
             file_name="campus_locations.csv",
             mime="text/csv",
-            use_container_width=True,
+            width="stretch",
         )
     with d2:
         st.download_button(
@@ -893,7 +893,7 @@ elif page == "Settings":
             data=st.session_state.orders.to_csv(index=False),
             file_name="campus_orders.csv",
             mime="text/csv",
-            use_container_width=True,
+            width="stretch",
         )
 
 # -------------------------- FOOTER -------------------------
